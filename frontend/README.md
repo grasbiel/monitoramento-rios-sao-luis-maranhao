@@ -56,5 +56,5 @@ KPIs, tabelas e gráficos recalculam.
 ## Regra de conformidade (CONAMA 357/2005)
 
 Uma amostra é **conforme** quando atende simultaneamente a `pH ∈ [6, 9]`,
-`OD ≥ 5,0 mg/L` e `turbidez ≤ 100 NTU`. Valores `0`/ausentes são tratados como
-"sem dado" e não reprovam.
+`OD ≥ 5,0 mg/L` e `turbidez ≤ 100 NTU`. Valores ausentes (vazios no CSV) são
+tratados como "sem dado" e não reprovam; o valor `0` é uma medição real.

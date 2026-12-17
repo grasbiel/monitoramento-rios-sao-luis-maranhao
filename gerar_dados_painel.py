@@ -58,13 +58,13 @@ def carregar() -> pd.DataFrame:
 
 
 def conformidade_amostra(row) -> bool:
-    """True se a amostra é conforme em TODOS os parâmetros com dado (0 = sem dado)."""
+    """True se a amostra é conforme em TODOS os parâmetros com dado (NaN = sem dado)."""
     ph, od, turb = row["ph"], row["od"], row["turbidez"]
-    if pd.notna(ph) and ph > 0 and not (PH_MIN <= ph <= PH_MAX):
+    if pd.notna(ph) and not (PH_MIN <= ph <= PH_MAX):
         return False
-    if pd.notna(od) and od > 0 and od < OD_MIN:
+    if pd.notna(od) and od < OD_MIN:
         return False
-    if pd.notna(turb) and turb > 0 and turb > TURB_MAX:
+    if pd.notna(turb) and turb > TURB_MAX:
         return False
     return True
 
@@ -79,9 +79,9 @@ def calcular_meta(df: pd.DataFrame, rios: list) -> dict:
 
     # parâmetro vilão = mais não-conformidades
     viol = {
-        "pH": int(((df["ph"] > 0) & ~df["ph"].between(PH_MIN, PH_MAX)).sum()),
-        "Oxigênio Dissolvido": int(((df["od"] > 0) & (df["od"] < OD_MIN)).sum()),
-        "Turbidez": int(((df["turbidez"] > 0) & (df["turbidez"] > TURB_MAX)).sum()),
+        "pH": int((df["ph"].notna() & ~df["ph"].between(PH_MIN, PH_MAX)).sum()),
+        "Oxigênio Dissolvido": int((df["od"] < OD_MIN).sum()),
+        "Turbidez": int((df["turbidez"] > TURB_MAX).sum()),
     }
     vilao_nome = max(viol, key=viol.get)
     vilao_reprovas = viol[vilao_nome]
@@ -107,9 +107,9 @@ def calcular_rios(df: pd.DataFrame) -> list:
     for nome, g in df.groupby("rio_nome"):
         n = len(g)
         conf = round(g["_conforme"].sum() / n * 100, 1) if n else 0.0
-        od_med = g.loc[g["od"] > 0, "od"].mean()
-        turb_med = g.loc[g["turbidez"] > 0, "turbidez"].mean()
-        ph_med = g.loc[g["ph"] > 0, "ph"].mean()
+        od_med = g["od"].mean()
+        turb_med = g["turbidez"].mean()
+        ph_med = g["ph"].mean()
         out.append({
             "nome": nome,
             "n": n,
@@ -126,8 +126,8 @@ def calcular_parametros(df: pd.DataFrame) -> list:
     total = len(df)
 
     def bloco(serie, ok_func):
-        sem = int((serie.isna() | (serie == 0)).sum())
-        validos = serie[(serie.notna()) & (serie > 0)]
+        sem = int(serie.isna().sum())
+        validos = serie.dropna()
         conf = int(ok_func(validos).sum())
         nao = int(len(validos) - conf)
         return conf, nao, sem
@@ -154,7 +154,7 @@ def calcular_anos(df: pd.DataFrame) -> list:
     for ano, g in df.groupby("ano"):
         n = len(g)
         conf = round(g["_conforme"].sum() / n * 100) if n else 0
-        od_med = g.loc[g["od"] > 0, "od"].mean()
+        od_med = g["od"].mean()
         out.append({
             "ano": str(int(ano)),
             "conf": conf,
@@ -197,7 +197,7 @@ def calcular_samples(df: pd.DataFrame) -> list:
     lat_min, lat_max = coords["latitude"].min(), coords["latitude"].max()
 
     def jnum(v, dec):
-        return round(float(v), dec) if pd.notna(v) and v != 0 else None
+        return round(float(v), dec) if pd.notna(v) else None
 
     out = []
     for _, r in df.iterrows():

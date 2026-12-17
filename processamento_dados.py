@@ -1,182 +1,312 @@
-import pandas as pd
-import numpy as np
-import re
+"""
+ETL — dados brutos (data/raw/dados_brutos.xlsx) → base tratada (data/processed/dados_tratados_tcc.csv).
+
+Este script é a ÚNICA fonte do CSV consumido pelo app Streamlit e por
+gerar_dados_painel.py. Rode-o sempre que os dados brutos mudarem:
+
+    python processamento_dados.py
+
+Convenções da base tratada
+--------------------------
+* Valor ausente é NaN (célula vazia no CSV). O valor 0 é uma MEDIÇÃO real
+  (ex.: OD = 0 mg/L em água anóxica) e é avaliado normalmente.
+* `rio_original` guarda o nome informado no Excel; `rio_imputado` = True indica
+  que o nome foi preenchido por vizinho mais próximo (KNN) a partir das
+  coordenadas, e `dist_imputacao_km` a distância até o ponto de referência.
+* Registros descartados são gravados em data/processed/registros_descartados.csv
+  com o motivo, para documentar a metodologia.
+"""
 import os
+import re
 import unicodedata
+from datetime import date, datetime
+
+import numpy as np
+import pandas as pd
 from sklearn.neighbors import KNeighborsClassifier
 
 # 1. CONFIGURAÇÕES
 CAMINHO_ENTRADA = "data/raw/dados_brutos.xlsx"
 CAMINHO_SAIDA = "data/processed/dados_tratados_tcc.csv"
+CAMINHO_DESCARTES = "data/processed/registros_descartados.csv"
 
-# Limites "Grosseiros" de São Luís (Para forçar a escala correta)
-# Se a coordenada não estiver aqui, vamos dividir por 10 até entrar.
+MUNICIPIO_ALVO = "SAO LUIS"
+ANO_MIN, ANO_MAX = 2000, 2100
+
+# Limites "grosseiros" (Maranhão) usados para corrigir a escala das coordenadas
 CHECK_LAT_MIN, CHECK_LAT_MAX = -4.0, -1.0
 CHECK_LON_MIN, CHECK_LON_MAX = -46.0, -42.0
 
-# Limites "Finos" (Geofencing final - Seu corte original)
+# Geofencing final (Ilha de São Luís)
 FINAL_LAT_MIN, FINAL_LAT_MAX = -2.80, -2.30
 FINAL_LON_MIN, FINAL_LON_MAX = -44.50, -44.00
 
+# Limites CONAMA 357/2005 (água doce, classe 2)
+PH_MIN, PH_MAX = 6.0, 9.0
+OD_MIN = 5.0
+TURB_MAX = 100.0
 
-# 2. FUNÇÕES INTELIGENTES
+MAPA_COLUNAS = {
+    "Nome Municipio": "municipio",
+    "Nome do Corpo D'Água": "rio",
+    "Data da Coleta (dd/mm/aaaa)": "data",
+    "Hora (hh:mm)": "hora",
+    "Posição horizontal da coleta (latitude)": "latitude",
+    "Posição vertical da coleta (longitude)": "longitude",
+    "Choveu nas ultimas 24 horas (Sim - Não)": "choveu",
+    # Parâmetros principais
+    "pH": "ph",
+    "Oxigênio dissolvido (mg/L 02)": "od",
+    "Turbidez (NTU)": "turbidez",
+    # Parâmetros secundários
+    "Temperatura da água (°C)": "temperatura_agua",
+    "Condutividade Elétrica Específica (25°C) (µS/cm a 25°C)": "condutividade",
+    "Sólidos Dissolvidos (mg/L)": "solidos_dissolvidos",
+    "Sólidos em suspensão (mg/L)": "solidos_suspensao",
+    "Fósforo Total\n (mg/L de P)": "fosforo",
+    "Nitrogênio Amoniacal\n (mg/L de N)": "nitrogenio",
+    "Salinidade (‰)": "salinidade",
+}
+
+COLS_NUM = ["ph", "od", "turbidez", "temperatura_agua", "condutividade",
+            "solidos_dissolvidos", "solidos_suspensao", "fosforo", "nitrogenio", "salinidade"]
+
+STATUS_OK, STATUS_FORA, STATUS_SEM = "Dentro do Padrão", "Fora do Padrão", "Sem Dado"
+
+
+# 2. FUNÇÕES DE LIMPEZA
 def padronizar_texto(texto):
-    """Remove acentos, espaços e joga pra maiúsculo."""
-    if pd.isna(texto): return texto
-    texto = str(texto).upper().strip()
-    return unicodedata.normalize('NFKD', texto).encode('ASCII', 'ignore').decode('ASCII')
+    """Remove acentos e espaços extras e converte para maiúsculas. Vazio → NaN."""
+    if pd.isna(texto):
+        return np.nan
+    texto = re.sub(r"\s+", " ", str(texto)).upper().strip()
+    texto = unicodedata.normalize("NFKD", texto).encode("ASCII", "ignore").decode("ASCII")
+    return texto if texto not in {"", "-", "NAN", "N.A.", "0", "UNDEFINED"} else np.nan
 
-def limpar_coordenada_inteligente(valor, tipo='lat'):
+
+def parse_data(valor):
     """
-    Função Auto-Corretiva: Divide o valor por 10 sucessivamente até ele
-    fazer sentido geográfico para o Maranhão.
+    Converte a data da coleta. Células já em data são aceitas como estão; textos
+    são lidos como dd/mm/aaaa e, se isso for impossível (ex.: 8/22/2022),
+    como mm/dd/aaaa. Datas inválidas (31/04, 30/28) ou com ano absurdo → NaT.
     """
-    if pd.isna(valor): return np.nan
-    
-    # 1. Limpeza de caracteres (tira letras, mantem numeros, ponto e menos)
-    valor_str = str(valor).strip().replace(',', '.')
-    valor_limpo = re.sub(r'[^0-9\.\-]', '', valor_str)
-    
+    if pd.isna(valor):
+        return pd.NaT
+    if isinstance(valor, (datetime, date, pd.Timestamp)):
+        ts = pd.Timestamp(valor)
+    else:
+        txt = str(valor).strip()
+        ts = pd.NaT
+        for fmt in ("%d/%m/%Y", "%m/%d/%Y", "%Y-%m-%d"):
+            try:
+                ts = pd.Timestamp(datetime.strptime(txt, fmt))
+                break
+            except ValueError:
+                continue
+    if pd.isna(ts) or not (ANO_MIN <= ts.year <= ANO_MAX):
+        return pd.NaT
+    return ts.normalize()
+
+
+def _para_float(valor):
+    """Lê um número que pode vir com vírgula decimal, sinais repetidos ou lixo."""
+    txt = str(valor).strip().replace(",", ".")
+    txt = re.sub(r"[^0-9.\-]", "", txt)
+    negativo = "-" in txt
+    txt = txt.replace("-", "")
+    if txt.count(".") > 1:  # ex.: 2.523.12 → mantém só o primeiro ponto
+        inteiro, resto = txt.split(".", 1)
+        txt = inteiro + "." + resto.replace(".", "")
     try:
-        coord = float(valor_limpo)
+        num = float(txt)
+    except ValueError:
+        return np.nan
+    return -num if negativo else num
+
+
+def _dms_para_decimal(txt):
+    """02°29'29.35\" → 2.49149 (graus decimais, sem sinal). None se não for DMS."""
+    if "°" not in txt:
+        return None
+    nums = re.findall(r"\d+(?:\.\d+)?", txt.replace(",", "."))
+    if not nums:
+        return None
+    graus = float(nums[0])
+    minutos = float(nums[1]) if len(nums) > 1 else 0.0
+    segundos = float(nums[2]) if len(nums) > 2 else 0.0
+    if minutos >= 60 or segundos >= 60:
+        return None
+    return graus + minutos / 60 + segundos / 3600
+
+
+def limpar_coordenada(valor, tipo="lat"):
+    """
+    Converte uma coordenada (decimal ou graus-minutos-segundos) para graus
+    decimais negativos (hemisférios Sul/Oeste) e corrige a escala de valores
+    digitados sem o separador decimal (ex.: -253071 → -2.53071).
+    Retorna NaN se o valor não puder ser colocado no Maranhão.
+    """
+    if pd.isna(valor):
+        return np.nan
+
+    if isinstance(valor, (int, float, np.number)):
+        coord = float(valor)
+    else:
+        txt = str(valor).strip()
+        dms = _dms_para_decimal(txt)
+        coord = dms if dms is not None else _para_float(txt)
+
+    if pd.isna(coord) or coord == 0:
+        return np.nan
+
+    coord = -abs(coord)
+    limite_abs, faixa = (4.0, (CHECK_LAT_MIN, CHECK_LAT_MAX)) if tipo == "lat" \
+        else (46.0, (CHECK_LON_MIN, CHECK_LON_MAX))
+
+    while abs(coord) > limite_abs:
+        coord /= 10.0
+
+    return coord if faixa[0] < coord < faixa[1] else np.nan
+
+
+def limpar_numero(valor):
+    """Valores de laboratório: aceita vírgula decimal; 'NA*', 'NM', '***' etc. → NaN."""
+    if pd.isna(valor):
+        return np.nan
+    if isinstance(valor, (int, float, np.number)):
+        return float(valor)
+    txt = str(valor).strip().replace(",", ".")
+    try:
+        return float(txt)
     except ValueError:
         return np.nan
 
-    # 2. Garante sinal negativo (Estamos no Hemisfério Sul / Oeste)
-    if coord > 0: coord = -coord
-    
-    # 3. Correção de Escala (Loop de divisão)
-    # Se for Latitude, tem que estar entre -1 e -4. Se for -2500, divide até chegar lá.
-    if tipo == 'lat':
-        # Evita loop infinito: para se ficar menor que 0.1 (zero absoluto)
-        while abs(coord) > 4.0 and abs(coord) > 0.1: 
-            coord = coord / 10.0
-        
-        # Validação final: Está em São Luís?
-        if not (CHECK_LAT_MIN < coord < CHECK_LAT_MAX):
-            return np.nan # Dado irrecuperável
-            
-    elif tipo == 'lon':
-        while abs(coord) > 46.0 and abs(coord) > 0.1:
-            coord = coord / 10.0
-            
-        if not (CHECK_LON_MIN < coord < CHECK_LON_MAX):
-            return np.nan
 
-    return coord
+def padronizar_choveu(valor):
+    txt = padronizar_texto(valor)
+    if txt == "SIM":
+        return "Sim"
+    if txt == "NAO":
+        return "Não"
+    return np.nan
 
-def classificar_conama(row):
+
+def status_parametro(valor, ok):
+    if pd.isna(valor):
+        return STATUS_SEM
+    return STATUS_OK if ok(valor) else STATUS_FORA
+
+
+def problemas_amostra(row):
+    """Lista de parâmetros fora do padrão CONAMA (parâmetro sem dado não reprova)."""
     problemas = []
-    # Usando 0 como placeholder de "Sem dado" (não reprova por falta de dado)
-    if row['ph'] != 0 and not (6.0 <= row['ph'] <= 9.0): problemas.append('pH')
-    if row['od'] != 0 and row['od'] < 5.0: problemas.append('OD')
-    if row['turbidez'] != 0 and row['turbidez'] > 100.0: problemas.append('Turbidez')
-    
-    return len(problemas), ", ".join(problemas)
+    if pd.notna(row["ph"]) and not (PH_MIN <= row["ph"] <= PH_MAX):
+        problemas.append("pH")
+    if pd.notna(row["od"]) and row["od"] < OD_MIN:
+        problemas.append("OD")
+    if pd.notna(row["turbidez"]) and row["turbidez"] > TURB_MAX:
+        problemas.append("Turbidez")
+    return problemas
 
-# 3. PIPELINE DE EXECUÇÃO
-def executar_etl():
+
+def imputar_rios(df):
+    """Preenche rios sem nome com o rio do ponto rotulado mais próximo (KNN, k=1)."""
+    df["rio_imputado"] = df["rio"].isna()
+    df["dist_imputacao_km"] = np.nan
+    treino = df[~df["rio_imputado"]]
+    alvo = df[df["rio_imputado"]]
+    if treino.empty or alvo.empty:
+        return df
+
+    knn = KNeighborsClassifier(n_neighbors=1)
+    knn.fit(treino[["latitude", "longitude"]].values, treino["rio"].values)
+    df.loc[alvo.index, "rio"] = knn.predict(alvo[["latitude", "longitude"]].values)
+
+    dist_graus, _ = knn.kneighbors(alvo[["latitude", "longitude"]].values)
+    df.loc[alvo.index, "dist_imputacao_km"] = (dist_graus[:, 0] * 111.0).round(3)  # ~111 km/grau no Equador
+    return df
+
+
+# 3. PIPELINE
+def executar_etl(caminho_entrada=CAMINHO_ENTRADA, caminho_saida=CAMINHO_SAIDA,
+                 caminho_descartes=CAMINHO_DESCARTES):
     print("INICIANDO PROCESSAMENTO")
+    if not os.path.exists(caminho_entrada):
+        raise SystemExit(f"🚨 ERRO: Arquivo não encontrado: {caminho_entrada}")
 
-    # A. Carregar
-    if not os.path.exists(CAMINHO_ENTRADA):
-        print(f"🚨 ERRO: Arquivo não encontrado: {CAMINHO_ENTRADA}")
-        return
-    df_bruto = pd.read_excel(CAMINHO_ENTRADA)
+    df_bruto = pd.read_excel(caminho_entrada)
+    cols = [c for c in MAPA_COLUNAS if c in df_bruto.columns]
+    faltando = [c for c in MAPA_COLUNAS if c not in df_bruto.columns]
+    if faltando:
+        print(f"⚠️  Colunas ausentes no Excel (serão ignoradas): {faltando}")
+    df = df_bruto[cols].rename(columns=MAPA_COLUNAS)
+    df.insert(0, "linha_excel", df_bruto.index + 2)  # cabeçalho = linha 1
 
-    # B. Renomear
-    mapa_colunas = {
-        "Nome Municipio": "municipio",
-        "Nome do Corpo D'Água": "rio",
-        "Data da Coleta (dd/mm/aaaa)": "data",
-        "Posição horizontal da coleta (latitude)": "latitude", 
-        "Posição vertical da coleta (longitude)": "longitude", 
-        # Variáveis
-        "pH": "ph", "Oxigênio dissolvido (mg/L 02)": "od", "Turbidez (NTU)": "turbidez",
-        "Temperatura da água (°C)": "temperatura_agua",
-        "Condutividade Elétrica Específica (25°C) (µS/cm a 25°C)": "condutividade",
-        "Sólidos Dissolvidos (mg/L)": "solidos_dissolvidos",
-        "Fósforo Total\n (mg/L de P)": "fosforo",
-        "Nitrogênio Amoniacal\n (mg/L de N)": "nitrogenio",
-        "Salinidade (‰)": "salinidade"
-    }
-    cols = [c for c in mapa_colunas.keys() if c in df_bruto.columns]
-    df = df_bruto[cols].rename(columns=mapa_colunas)
-
-    # C. Datas (Correção do 30/28/2018)
-    print("Tratando datas...")
-    df['data'] = pd.to_datetime(df['data'], errors='coerce')
-    df = df.dropna(subset=['data'])
-
-    # D. Padronização
-    if 'municipio' in df.columns: df['municipio'] = df['municipio'].apply(padronizar_texto)
-    if 'rio' in df.columns: df['rio'] = df['rio'].apply(padronizar_texto)
-    
-    # Filtro Municipio
-    df = df[df['municipio'] == 'SAO LUIS'].copy()
+    df["municipio"] = df["municipio"].apply(padronizar_texto)
+    df = df[df["municipio"] == MUNICIPIO_ALVO].copy()
     if df.empty:
-        print("ERRO CRÍTICO: Filtro 'SAO LUIS' removeu tudo. Verifique o nome no Excel.")
-        return
+        raise SystemExit(f"ERRO CRÍTICO: filtro '{MUNICIPIO_ALVO}' removeu tudo. Verifique o Excel.")
+    print(f"Registros de {MUNICIPIO_ALVO}: {len(df)}")
 
-    # E. Limpeza de Coordenadas 
-    print("\n AMOSTRA DE COORDENADAS ANTES DA LIMPEZA")
-    print(df[['latitude', 'longitude']].head(3).to_string())
+    df["rio_original"] = df["rio"]
+    df["rio"] = df["rio"].apply(padronizar_texto)
+    df["data_original"] = df["data"].astype(str)
+    df["data"] = df["data"].apply(parse_data)
+    df["lat_original"] = df["latitude"].astype(str)
+    df["lon_original"] = df["longitude"].astype(str)
+    df["latitude"] = df["latitude"].apply(lambda v: limpar_coordenada(v, "lat"))
+    df["longitude"] = df["longitude"].apply(lambda v: limpar_coordenada(v, "lon"))
+    if "choveu" in df.columns:
+        df["choveu"] = df["choveu"].apply(padronizar_choveu)
+    for col in COLS_NUM:
+        if col in df.columns:
+            df[col] = df[col].apply(limpar_numero)
 
-    df['latitude'] = df['latitude'].apply(lambda x: limpar_coordenada_inteligente(x, 'lat'))
-    df['longitude'] = df['longitude'].apply(lambda x: limpar_coordenada_inteligente(x, 'lon'))
-    
-    # Remove inválidos
-    df = df.dropna(subset=['latitude', 'longitude'])
+    # Descartes, com motivo
+    motivo = pd.Series("", index=df.index)
+    motivo[df["data"].isna()] = "data inválida"
+    sem_coord = df["latitude"].isna() | df["longitude"].isna()
+    motivo[(motivo == "") & sem_coord] = "coordenada inválida"
+    fora = ~df["latitude"].between(FINAL_LAT_MIN, FINAL_LAT_MAX) | \
+        ~df["longitude"].between(FINAL_LON_MIN, FINAL_LON_MAX)
+    motivo[(motivo == "") & fora] = "fora da Ilha de São Luís"
 
-    print("\n--- AMOSTRA DE COORDENADAS DEPOIS DA LIMPEZA ---")
-    print(df[['latitude', 'longitude']].head(3).to_string())
-    print("------------------------------------------------\n")
+    descartes = df[motivo != ""].assign(motivo=motivo[motivo != ""])
+    df = df[motivo == ""].copy()
 
-    # F. Geofencing (Corte Fino)
-    df_geo = df[
-        (df['latitude'].between(FINAL_LAT_MIN, FINAL_LAT_MAX)) & 
-        (df['longitude'].between(FINAL_LON_MIN, FINAL_LON_MAX))
-    ].copy()
-    
-    print(f"Registros válidos após Geofencing: {len(df_geo)} (de {len(df)} originais)")
+    print("Descartes por motivo:")
+    for m, n in descartes["motivo"].value_counts().items():
+        print(f"   - {m}: {n}")
+    print(f"Registros válidos: {len(df)}")
 
-    # G. KNN Rios
-    print("Processando nomes de rios")
-    df_treino = df_geo.dropna(subset=['rio']).copy()
-    mask_nulos = df_geo['rio'].isna() | (df_geo['rio'] == '')
-    
-    if not df_treino.empty and mask_nulos.sum() > 0:
-        knn = KNeighborsClassifier(n_neighbors=1)
-        knn.fit(df_treino[['latitude', 'longitude']].values, df_treino['rio'].values)
-        df_geo.loc[mask_nulos, 'rio'] = knn.predict(df_geo.loc[mask_nulos, ['latitude', 'longitude']].values)
+    df = imputar_rios(df)
+    if df["rio_imputado"].any():
+        d = df.loc[df["rio_imputado"], "dist_imputacao_km"]
+        print(f"Rios imputados por KNN: {int(df['rio_imputado'].sum())} "
+              f"(distância mediana {d.median():.2f} km, máxima {d.max():.2f} km)")
 
-    # H. Tratamento Numérico (Zerando vazios)
-    cols_num = ['ph', 'od', 'turbidez', 'temperatura_agua', 'condutividade',
-                'solidos_dissolvidos', 'fosforo', 'nitrogenio', 'salinidade']
-    for col in cols_num:
-        if col in df_geo.columns:
-            df_geo[col] = pd.to_numeric(df_geo[col], errors='coerce').fillna(0.0)
+    # Classificação CONAMA
+    probs = df.apply(problemas_amostra, axis=1)
+    df["indice_problemas"] = probs.apply(len)
+    df["lista_problemas"] = probs.apply(", ".join)
+    df["resultado_final"] = np.where(df["indice_problemas"] == 0, "Aprovado", "Reprovado")
+    df["status_ph"] = df["ph"].apply(lambda v: status_parametro(v, lambda x: PH_MIN <= x <= PH_MAX))
+    df["status_od"] = df["od"].apply(lambda v: status_parametro(v, lambda x: x >= OD_MIN))
+    df["status_turbidez"] = df["turbidez"].apply(lambda v: status_parametro(v, lambda x: x <= TURB_MAX))
 
-    # I. Classificação
-    classificacao = df_geo.apply(classificar_conama, axis=1, result_type='expand')
-    df_geo['indice_problemas'] = classificacao[0]
-    df_geo['lista_problemas'] = classificacao[1]
-    df_geo['resultado_final'] = df_geo['indice_problemas'].apply(lambda x: 'Aprovado' if x == 0 else 'Reprovado')
+    df = df.drop(columns=["data_original", "lat_original", "lon_original"])
+    df = df.sort_values(["data", "rio", "linha_excel"]).reset_index(drop=True)
+    df["data"] = df["data"].dt.strftime("%Y-%m-%d")
 
-    # Status individuais (rótulos alinhados ao dashboard)
-    def _status(valor, ok_func):
-        if valor == 0:
-            return 'Sem Dado'
-        return 'Dentro do Padrão' if ok_func(valor) else 'Fora do Padrão'
+    os.makedirs(os.path.dirname(caminho_saida), exist_ok=True)
+    df.to_csv(caminho_saida, index=False)
+    descartes[["linha_excel", "motivo", "rio_original", "data_original",
+               "lat_original", "lon_original"]].to_csv(caminho_descartes, index=False)
 
-    df_geo['status_ph'] = df_geo['ph'].apply(lambda x: _status(x, lambda v: 6.0 <= v <= 9.0))
-    df_geo['status_od'] = df_geo['od'].apply(lambda x: _status(x, lambda v: v >= 5.0))
-    df_geo['status_turbidez'] = df_geo['turbidez'].apply(lambda x: _status(x, lambda v: v <= 100.0))
-    
-    # Salvar
-    os.makedirs(os.path.dirname(CAMINHO_SAIDA), exist_ok=True)
-    df_geo.to_csv(CAMINHO_SAIDA, index=False)
-    print(f"✅ SUCESSO! Arquivo salvo: {CAMINHO_SAIDA}")
+    print(f"✅ {len(df)} amostras salvas em {caminho_saida}")
+    print(f"   {len(descartes)} descartes documentados em {caminho_descartes}")
+    return df
+
 
 if __name__ == "__main__":
     executar_etl()

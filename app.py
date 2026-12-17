@@ -460,8 +460,8 @@ with tab2:
         df_proc = df_filtrado[['data', coluna_alvo]].copy()
         df_proc['data'] = pd.to_datetime(df_proc['data'])
         df_proc[coluna_alvo] = pd.to_numeric(df_proc[coluna_alvo], errors='coerce')
-        # 0 = placeholder de "sem dado" no ETL — remove para não puxar a média
-        df_proc = df_proc[df_proc[coluna_alvo] > 0].dropna()
+        # NaN = sem dado (0 é medição real e entra na média)
+        df_proc = df_proc.dropna()
 
         df_temp = (
             df_proc.set_index('data')
@@ -755,8 +755,8 @@ with tab5:
         else:
             df_box = df_filtrado[['rio', col_alvo]].copy()
             df_box[col_alvo] = pd.to_numeric(df_box[col_alvo], errors='coerce')
-            # 0 é placeholder para "sem dado" no ETL — remove para o boxplot
-            df_box = df_box[df_box[col_alvo] > 0].dropna()
+            # NaN = sem dado (0 é medição real)
+            df_box = df_box.dropna()
 
             if df_box.empty:
                 st.info("Sem amostras válidas para o parâmetro selecionado.")
