@@ -5,8 +5,9 @@ Lê data/processed/dados_tratados_tcc.csv e deriva os agregados no mesmo
 formato do `window.WQ` do handoff de design:
   meta · rios[] · parametros[] · anos[] · geo[]
 
-Regra de conformidade (CONAMA 357/2005): uma amostra é conforme quando
-atende SIMULTANEAMENTE a pH ∈ [6, 9], OD ≥ 5,0 mg/L e turbidez ≤ 100 NTU.
+Regra de conformidade (CONAMA 357/2005): a classificação vem pronta do ETL
+(colunas status_* e indice_problemas), com limites conforme o tipo de água de
+cada amostra — ver regras_conama.py.
 
 Saída: frontend/public/dashboard-data.json
 """
@@ -17,13 +18,11 @@ import unicodedata
 import numpy as np
 import pandas as pd
 
+import regras_conama as R
+
 CAMINHO_CSV = "data/processed/dados_tratados_tcc.csv"
 CAMINHO_SAIDA = "frontend/public/dashboard-data.json"
 
-# Limites CONAMA 357/2005
-PH_MIN, PH_MAX = 6.0, 9.0
-OD_MIN = 5.0
-TURB_MAX = 100.0
 
 
 def titulo_rio(nome: str) -> str:
@@ -57,18 +56,6 @@ def carregar() -> pd.DataFrame:
     return df
 
 
-def conformidade_amostra(row) -> bool:
-    """True se a amostra é conforme em TODOS os parâmetros com dado (NaN = sem dado)."""
-    ph, od, turb = row["ph"], row["od"], row["turbidez"]
-    if pd.notna(ph) and not (PH_MIN <= ph <= PH_MAX):
-        return False
-    if pd.notna(od) and od < OD_MIN:
-        return False
-    if pd.notna(turb) and turb > TURB_MAX:
-        return False
-    return True
-
-
 def calcular_meta(df: pd.DataFrame, rios: list) -> dict:
     total = len(df)
     conformes = int(df["_conforme"].sum())
@@ -79,9 +66,9 @@ def calcular_meta(df: pd.DataFrame, rios: list) -> dict:
 
     # parâmetro vilão = mais não-conformidades
     viol = {
-        "pH": int((df["ph"].notna() & ~df["ph"].between(PH_MIN, PH_MAX)).sum()),
-        "Oxigênio Dissolvido": int((df["od"] < OD_MIN).sum()),
-        "Turbidez": int((df["turbidez"] > TURB_MAX).sum()),
+        "pH": int((df["status_ph"] == R.STATUS_FORA).sum()),
+        "Oxigênio Dissolvido": int((df["status_od"] == R.STATUS_FORA).sum()),
+        "Turbidez": int((df["status_turbidez"] == R.STATUS_FORA).sum()),
     }
     vilao_nome = max(viol, key=viol.get)
     vilao_reprovas = viol[vilao_nome]
@@ -123,29 +110,25 @@ def calcular_rios(df: pd.DataFrame) -> list:
 
 
 def calcular_parametros(df: pd.DataFrame) -> list:
-    total = len(df)
+    def bloco(col_status):
+        st = df[col_status]
+        return {
+            "conforme": int((st == R.STATUS_OK).sum()),
+            "naoConforme": int((st == R.STATUS_FORA).sum()),
+            "semDado": int((st == R.STATUS_SEM).sum()),
+            "naoAplica": int((st == R.STATUS_NA).sum()),
+        }
 
-    def bloco(serie, ok_func):
-        sem = int(serie.isna().sum())
-        validos = serie.dropna()
-        conf = int(ok_func(validos).sum())
-        nao = int(len(validos) - conf)
-        return conf, nao, sem
-
-    ph_c, ph_n, ph_s = bloco(df["ph"], lambda s: s.between(PH_MIN, PH_MAX))
-    od_c, od_n, od_s = bloco(df["od"], lambda s: s >= OD_MIN)
-    tb_c, tb_n, tb_s = bloco(df["turbidez"], lambda s: s <= TURB_MAX)
-
-    viol = {"pH": ph_n, "OD": od_n, "Turbidez": tb_n}
+    ph, od, tb = bloco("status_ph"), bloco("status_od"), bloco("status_turbidez")
+    viol = {"pH": ph["naoConforme"], "OD": od["naoConforme"], "Turbidez": tb["naoConforme"]}
     pior = max(viol, key=viol.get)
 
     return [
-        {"nome": "pH", "conforme": ph_c, "naoConforme": ph_n, "semDado": ph_s,
-         "limite": "6,0 – 9,0", "unidade": "", "vilao": pior == "pH"},
-        {"nome": "Oxigênio Dissolvido", "curto": "OD", "conforme": od_c, "naoConforme": od_n,
-         "semDado": od_s, "limite": "≥ 5,0 mg/L", "unidade": "mg/L", "vilao": pior == "OD"},
-        {"nome": "Turbidez", "conforme": tb_c, "naoConforme": tb_n, "semDado": tb_s,
-         "limite": "≤ 100 NTU", "unidade": "NTU", "vilao": pior == "Turbidez"},
+        {"nome": "pH", **ph, "limite": R.descricao_limite("ph"), "unidade": "", "vilao": pior == "pH"},
+        {"nome": "Oxigênio Dissolvido", "curto": "OD", **od, "limite": R.descricao_limite("od"),
+         "unidade": "mg/L", "vilao": pior == "OD"},
+        {"nome": "Turbidez", **tb, "limite": R.descricao_limite("turbidez"), "unidade": "UNT",
+         "vilao": pior == "Turbidez"},
     ]
 
 
@@ -203,6 +186,7 @@ def calcular_samples(df: pd.DataFrame) -> list:
     for _, r in df.iterrows():
         out.append({
             "rio": r["rio_nome"],
+            "tipo": r["tipo_agua"],
             "ano": int(r["ano"]),
             "ph": jnum(r["ph"], 2),
             "od": jnum(r["od"], 2),
@@ -221,7 +205,7 @@ def main():
         raise SystemExit(f"CSV não encontrado: {CAMINHO_CSV}. Rode processamento_dados.py antes.")
 
     df = carregar()
-    df["_conforme"] = df.apply(conformidade_amostra, axis=1)
+    df["_conforme"] = df["indice_problemas"] == 0
 
     rios = calcular_rios(df)
     samples, bounds = calcular_samples(df)
@@ -233,7 +217,7 @@ def main():
         "geo": calcular_geo(df, rios),
         "samples": samples,
         "bounds": bounds,
-        "limites": {"phMin": PH_MIN, "phMax": PH_MAX, "odMin": OD_MIN, "turbMax": TURB_MAX},
+        "limites": R.limites_para_json(),
     }
 
     os.makedirs(os.path.dirname(CAMINHO_SAIDA), exist_ok=True)

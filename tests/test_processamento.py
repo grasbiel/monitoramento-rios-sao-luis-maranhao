@@ -49,13 +49,16 @@ def test_limpar_numero(valor, esperado):
     assert (math.isnan(res) if esperado is None else res == esperado)
 
 
-def test_zero_e_medicao_real_e_nan_e_sem_dado():
-    anoxica = {"ph": 7.0, "od": 0.0, "turbidez": 10.0}
-    sem_od = {"ph": 7.0, "od": np.nan, "turbidez": 10.0}
-    assert P.problemas_amostra(anoxica) == ["OD"]
-    assert P.problemas_amostra(sem_od) == []
-    assert P.status_parametro(np.nan, lambda v: v >= 5) == P.STATUS_SEM
-    assert P.status_parametro(0.0, lambda v: v >= 5) == P.STATUS_FORA
+def test_tipo_agua_usa_mediana_do_rio_quando_falta_salinidade():
+    df = pd.DataFrame({
+        "rio": ["RIO A", "RIO A", "RIO A", "RIO B"],
+        "salinidade": [20.0, 22.0, np.nan, np.nan],
+    })
+    out = P.classificar_tipo_agua(df)
+    assert out["tipo_agua"].tolist() == ["salobra", "salobra", "salobra", "doce"]
+    assert out.loc[2, "tipo_agua_origem"] == "mediana de salinidade do rio"
+    assert out.loc[3, "tipo_agua_origem"] == "padrão (sem salinidade)"
+    assert out["classe_conama"].tolist() == [1, 1, 1, 2]
 
 
 def test_padronizar_choveu():

@@ -24,16 +24,21 @@ export function useData() {
 // Recalcula todos os agregados a partir das amostras filtradas
 export function agregar(raw, anosSel, riosSel) {
   if (!raw) return null;
-  const L = raw.limites;
+  const LIM = raw.limites; // limites por tipo de água: { doce, salobra, salina }
   const samples = raw.samples.filter(
     (s) => anosSel.has(s.ano) && riosSel.has(s.rio)
   );
   const total = samples.length;
 
+  // Limites conforme o tipo de água da amostra (CONAMA 357/2005 — ver regras_conama.py)
+  const okPh = (s) => s.ph >= LIM[s.tipo].phMin && s.ph <= LIM[s.tipo].phMax;
+  const okOd = (s) => s.od >= LIM[s.tipo].odMin;
+  const temLimTurb = (s) => LIM[s.tipo].turbMax != null;
+  const okTurb = (s) => s.turb <= LIM[s.tipo].turbMax;
   const conforme = (s) => {
-    if (s.ph != null && !(s.ph >= L.phMin && s.ph <= L.phMax)) return false;
-    if (s.od != null && s.od < L.odMin) return false;
-    if (s.turb != null && s.turb > L.turbMax) return false;
+    if (s.ph != null && !okPh(s)) return false;
+    if (s.od != null && !okOd(s)) return false;
+    if (s.turb != null && temLimTurb(s) && !okTurb(s)) return false;
     return true;
   };
   const conformes = samples.filter(conforme).length;
@@ -57,20 +62,28 @@ export function agregar(raw, anosSel, riosSel) {
   rios.sort((a, b) => b.conf - a.conf);
 
   // por parâmetro
-  const bloco = (key, ok) => {
-    const validos = samples.filter((s) => s[key] != null);
-    const c = validos.filter((s) => ok(s[key])).length;
-    return { conforme: c, naoConforme: validos.length - c, semDado: total - validos.length };
+  // aplica(s) = false → parâmetro sem limite para o tipo de água ("não aplicável")
+  const bloco = (key, ok, aplica = () => true) => {
+    const aplicaveis = samples.filter(aplica);
+    const validos = aplicaveis.filter((s) => s[key] != null);
+    const c = validos.filter(ok).length;
+    return {
+      conforme: c,
+      naoConforme: validos.length - c,
+      semDado: aplicaveis.length - validos.length,
+      naoAplica: total - aplicaveis.length,
+    };
   };
-  const phB = bloco("ph", (v) => v >= L.phMin && v <= L.phMax);
-  const odB = bloco("od", (v) => v >= L.odMin);
-  const tbB = bloco("turb", (v) => v <= L.turbMax);
+  const phB = bloco("ph", okPh);
+  const odB = bloco("od", okOd);
+  const tbB = bloco("turb", okTurb, temLimTurb);
+  const limiteTxt = Object.fromEntries(raw.parametros.map((p) => [p.nome, p.limite]));
   const viol = { pH: phB.naoConforme, OD: odB.naoConforme, Turbidez: tbB.naoConforme };
   const piorParam = Object.keys(viol).reduce((a, b) => (viol[a] >= viol[b] ? a : b));
   const parametros = [
-    { nome: "pH", ...phB, limite: "6,0 – 9,0", vilao: piorParam === "pH" },
-    { nome: "Oxigênio Dissolvido", curto: "OD", ...odB, limite: "≥ 5,0 mg/L", vilao: piorParam === "OD" },
-    { nome: "Turbidez", ...tbB, limite: "≤ 100 NTU", vilao: piorParam === "Turbidez" },
+    { nome: "pH", ...phB, limite: limiteTxt["pH"], vilao: piorParam === "pH" },
+    { nome: "Oxigênio Dissolvido", curto: "OD", ...odB, limite: limiteTxt["Oxigênio Dissolvido"], vilao: piorParam === "OD" },
+    { nome: "Turbidez", ...tbB, limite: limiteTxt["Turbidez"], vilao: piorParam === "Turbidez" },
   ];
 
   // por ano

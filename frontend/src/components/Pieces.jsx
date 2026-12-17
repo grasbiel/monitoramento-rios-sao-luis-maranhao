@@ -45,7 +45,10 @@ export function ParamCard({ p }) {
         <div style={{ width: w(p.naoConforme), background: T.red }} />
         <div style={{ width: w(p.semDado), background: T.gray }} />
       </div>
-      <div className="micro" style={{ marginTop: 7 }}>{p.conforme} conf · {p.naoConforme} não · limite {p.limite}</div>
+      <div className="micro" style={{ marginTop: 7 }}>
+        {p.conforme} conf · {p.naoConforme} não{p.naoAplica ? ` · ${p.naoAplica} sem limite aplicável` : ""}
+      </div>
+      <div className="micro" style={{ marginTop: 3 }}>limite: {p.limite}</div>
     </div>
   );
 }

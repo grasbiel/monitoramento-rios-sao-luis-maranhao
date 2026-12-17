@@ -9,6 +9,8 @@ import seaborn as sns
 import numpy as np
 import plotly.express as px
 
+import regras_conama as R
+
 # --- Configuração da Página ---
 st.set_page_config(
     page_title="Monitoramento Hídrico - São Luís-MA",
@@ -143,13 +145,44 @@ meses_selecionados = st.sidebar.multiselect(
 rios_disponiveis = sorted(df_raw['rio'].unique())
 rios_selecionados = st.sidebar.multiselect("Selecione os rios:", rios_disponiveis, default=rios_disponiveis)
 
-# Filtro por parâmetro (foco de análise) — usado nas abas de Ranking e Boxplot
+# Filtro por tipo de água (define os limites CONAMA aplicáveis)
+NOMES_TIPO = {"doce": "Doce (classe 2)", "salobra": "Salobra (classe 1)", "salina": "Salina (classe 1)"}
+tipos_disponiveis = [t for t in R.TIPOS if t in set(df_raw['tipo_agua'])]
+tipos_selecionados = st.sidebar.multiselect(
+    "Tipo de água:", tipos_disponiveis, default=tipos_disponiveis,
+    format_func=lambda t: NOMES_TIPO.get(t, t),
+    help="Classificado pela salinidade de cada amostra (CONAMA 357, Art. 2º). "
+         "Cada tipo tem limites próprios; selecione um só para ver as linhas de referência nos gráficos."
+)
+
+# Filtro por parâmetro (foco de análise) — usado nas abas de Ranking e Boxplot.
+# Os limites são preenchidos por limite_ref() conforme o tipo de água filtrado.
 PARAMETROS_CONAMA = {
     "Todos os parâmetros": {"col": None, "limite": None, "tipo_lim": None},
-    "pH": {"col": "ph", "limite": [6.0, 9.0], "tipo_lim": "range", "status": "status_ph"},
-    "Oxigênio Dissolvido (OD)": {"col": "od", "limite": 5.0, "tipo_lim": "min", "status": "status_od"},
-    "Turbidez": {"col": "turbidez", "limite": 100.0, "tipo_lim": "max", "status": "status_turbidez"},
+    "pH": {"col": "ph", "status": "status_ph"},
+    "Oxigênio Dissolvido (OD)": {"col": "od", "status": "status_od"},
+    "Turbidez": {"col": "turbidez", "status": "status_turbidez"},
 }
+
+
+def limite_ref(col, tipo):
+    """(tipo_lim, limite) da CONAMA 357 para a coluna no tipo de água; 'none' se não houver."""
+    if tipo is None:
+        return "none", None
+    lim = R.LIMITES[tipo]
+    if col == "ph":
+        return "range", list(lim["ph"])
+    if col == "od":
+        return "min", lim["od_min"]
+    valor = {
+        "turbidez": lim["turb_max"],
+        "solidos_dissolvidos": lim["sdt_max"],
+        "fosforo": lim["fosforo_max"],
+        # Em água doce o limite de nitrogênio amoniacal depende do pH: sem linha única
+        "nitrogenio": None if lim["nitrogenio_max"] == "pH" else lim["nitrogenio_max"],
+    }.get(col)
+    return ("max", valor) if valor is not None else ("none", None)
+
 parametro_foco = st.sidebar.selectbox(
     "Parâmetro em foco:",
     list(PARAMETROS_CONAMA.keys()),
@@ -160,8 +193,15 @@ parametro_foco = st.sidebar.selectbox(
 df_filtrado = df_raw[
     (df_raw['ano_filtro'].isin(anos_selecionados)) &
     (df_raw['mes_filtro'].isin(meses_selecionados)) &
-    (df_raw['rio'].isin(rios_selecionados))
+    (df_raw['rio'].isin(rios_selecionados)) &
+    (df_raw['tipo_agua'].isin(tipos_selecionados))
 ]
+
+# Tipo de água de referência para as linhas de limite dos gráficos
+_tipos_presentes = df_filtrado['tipo_agua'].unique()
+tipo_ref = _tipos_presentes[0] if len(_tipos_presentes) == 1 else None
+AVISO_TIPO = ("Os limites CONAMA variam conforme o tipo de água. Filtre um único tipo de água na "
+              "barra lateral para ver as linhas de referência.")
 
 # Indicadores principais (KPIs)
 col1, col2, col3, col4 = st.columns(4)
@@ -250,6 +290,7 @@ if not df_filtrado.empty:
         <div style="font-family: sans-serif; font-size: 12px; width:200px">
             <b>Rio:</b> {row['rio']}<br>
             <b>Data:</b> {row['data'].strftime('%d/%m/%Y')}<br>
+            <b>Água:</b> {row['tipo_agua']} (salinidade {row['salinidade']} ‰)<br>
             <hr>
             <b>Status:</b> <span style="color:{cor_texto}">{status_texto}</span>
             (Prob: {row['indice_problemas']})<br>
@@ -294,10 +335,13 @@ with tab1:
         ROTULOS_FORA = {'Fora do Padrão', 'Não Conforme', 'Fora', 'Ruim', 'Péssimo'}
         ROTULOS_OK   = {'Dentro do Padrão', 'Conforme', 'OK', 'Bom', 'Ótimo'}
         ROTULOS_SEM  = {'Sem Dado', 'Sem dado', ''}
+        ROTULOS_NA   = {R.STATUS_NA}
 
         def classificar_rotulo(v):
             if pd.isna(v) or v in ROTULOS_SEM:
                 return 'Sem Dado'
+            if v in ROTULOS_NA:
+                return R.STATUS_NA
             if v in ROTULOS_FORA:
                 return 'Fora do Padrão'
             if v in ROTULOS_OK:
@@ -324,6 +368,7 @@ with tab1:
                 'Dentro do Padrão': int(cont.get('Dentro do Padrão', 0)),
                 'Fora do Padrão':   int(cont.get('Fora do Padrão', 0)),
                 'Sem Dado':         int(cont.get('Sem Dado', 0)),
+                'Não Aplicável':    int(cont.get(R.STATUS_NA, 0)),
                 'Total Válido':     total_valido,
                 'Total Amostras':   total_amostras,
                 '% Fora':           pct_fora,
@@ -397,7 +442,7 @@ with tab1:
             # Tabela de apoio
             with st.expander("Ver números absolutos"):
                 tabela = df_conf[['Parâmetro', 'Dentro do Padrão', 'Fora do Padrão',
-                                   'Sem Dado', 'Total Amostras', '% Fora']].copy()
+                                   'Sem Dado', 'Não Aplicável', 'Total Amostras', '% Fora']].copy()
                 tabela['% Fora'] = tabela['% Fora'].round(1)
                 st.dataframe(
                     tabela,
@@ -436,8 +481,8 @@ with tab2:
         "Sólidos Totais (STD)": {
             "col": "solidos_dissolvidos", "cor": "gray", "limite": 500.0, "tipo_lim": "max", "ylabel": "Sólidos Totais (mg/L)"
         },
-        "Nitrogênio Total": {
-            "col": "nitrogenio", "cor": "magenta", "limite": 2.18, "tipo_lim": "max", "ylabel": "Nitrogênio (mg/L)"
+        "Nitrogênio Amoniacal": {
+            "col": "nitrogenio", "cor": "magenta", "limite": None, "tipo_lim": "none", "ylabel": "Nitrogênio Amoniacal (mg/L N)"
         },
         "Fósforo Total": {
             "col": "fosforo", "cor": "red", "limite": 0.1, "tipo_lim": "max", "ylabel": "Fósforo (mg/L)"
@@ -452,6 +497,16 @@ with tab2:
 
     cfg = config_parametros[parametro_selecionado]
     coluna_alvo = cfg['col']
+    if cfg['tipo_lim'] != 'none' or coluna_alvo in ('nitrogenio', 'fosforo'):
+        tl, lv = limite_ref(coluna_alvo, tipo_ref)
+        cfg = {**cfg, 'tipo_lim': tl, 'limite': lv}
+        if tipo_ref is None:
+            st.caption(AVISO_TIPO)
+        elif tl == 'none':
+            st.caption(f"Sem limite numérico único da CONAMA 357 para este parâmetro em água {tipo_ref}.")
+        else:
+            st.caption(f"Limite de referência: água {tipo_ref}, classe {R.LIMITES[tipo_ref]['classe']} "
+                       f"({R.LIMITES[tipo_ref]['artigo']}).")
 
     if coluna_alvo in df_filtrado.columns:
         mapa_freq = {"Mensal": "ME", "Trimestral": "QE", "Anual": "YE"}
@@ -748,6 +803,11 @@ with tab5:
         else:
             cfg_box = cfg_foco
             titulo_box = parametro_foco
+
+        tl_box, lv_box = limite_ref(cfg_box["col"], tipo_ref)
+        cfg_box = {**cfg_box, "tipo_lim": tl_box, "limite": lv_box}
+        if tipo_ref is None:
+            st.caption(AVISO_TIPO)
 
         col_alvo = cfg_box["col"]
         if col_alvo not in df_filtrado.columns:

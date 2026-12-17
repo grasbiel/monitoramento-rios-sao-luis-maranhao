@@ -131,7 +131,13 @@ export default function App() {
             <div className="micro" style={{ color: T.blueMid }}>Referência</div>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#fff", marginTop: 6 }}>CONAMA 357/2005</div>
             <div style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", marginTop: 8, lineHeight: 1.5 }}>
-              pH 6–9 · OD ≥ 5 mg/L · Turbidez ≤ 100 NTU
+              Limites por tipo de água (salinidade): doce → classe 2; salobra e salina → classe 1 (Art. 42).
+              <br />
+              {raw.parametros.map((p) => (
+                <span key={p.nome} style={{ display: "block", marginTop: 4 }}>
+                  <b style={{ color: "#fff" }}>{p.curto || p.nome}</b> {p.limite}
+                </span>
+              ))}
             </div>
           </div>
         </div>

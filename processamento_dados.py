@@ -13,6 +13,8 @@ Convenções da base tratada
 * `rio_original` guarda o nome informado no Excel; `rio_imputado` = True indica
   que o nome foi preenchido por vizinho mais próximo (KNN) a partir das
   coordenadas, e `dist_imputacao_km` a distância até o ponto de referência.
+* `tipo_agua` (doce/salobra/salina) e `classe_conama` definem os limites
+  aplicados a cada amostra — ver regras_conama.py.
 * Registros descartados são gravados em data/processed/registros_descartados.csv
   com o motivo, para documentar a metodologia.
 """
@@ -24,6 +26,8 @@ from datetime import date, datetime
 import numpy as np
 import pandas as pd
 from sklearn.neighbors import KNeighborsClassifier
+
+import regras_conama as R
 
 # 1. CONFIGURAÇÕES
 CAMINHO_ENTRADA = "data/raw/dados_brutos.xlsx"
@@ -40,11 +44,6 @@ CHECK_LON_MIN, CHECK_LON_MAX = -46.0, -42.0
 # Geofencing final (Ilha de São Luís)
 FINAL_LAT_MIN, FINAL_LAT_MAX = -2.80, -2.30
 FINAL_LON_MIN, FINAL_LON_MAX = -44.50, -44.00
-
-# Limites CONAMA 357/2005 (água doce, classe 2)
-PH_MIN, PH_MAX = 6.0, 9.0
-OD_MIN = 5.0
-TURB_MAX = 100.0
 
 MAPA_COLUNAS = {
     "Nome Municipio": "municipio",
@@ -71,7 +70,6 @@ MAPA_COLUNAS = {
 COLS_NUM = ["ph", "od", "turbidez", "temperatura_agua", "condutividade",
             "solidos_dissolvidos", "solidos_suspensao", "fosforo", "nitrogenio", "salinidade"]
 
-STATUS_OK, STATUS_FORA, STATUS_SEM = "Dentro do Padrão", "Fora do Padrão", "Sem Dado"
 
 
 # 2. FUNÇÕES DE LIMPEZA
@@ -191,22 +189,24 @@ def padronizar_choveu(valor):
     return np.nan
 
 
-def status_parametro(valor, ok):
-    if pd.isna(valor):
-        return STATUS_SEM
-    return STATUS_OK if ok(valor) else STATUS_FORA
-
-
-def problemas_amostra(row):
-    """Lista de parâmetros fora do padrão CONAMA (parâmetro sem dado não reprova)."""
-    problemas = []
-    if pd.notna(row["ph"]) and not (PH_MIN <= row["ph"] <= PH_MAX):
-        problemas.append("pH")
-    if pd.notna(row["od"]) and row["od"] < OD_MIN:
-        problemas.append("OD")
-    if pd.notna(row["turbidez"]) and row["turbidez"] > TURB_MAX:
-        problemas.append("Turbidez")
-    return problemas
+def classificar_tipo_agua(df):
+    """
+    Tipo de água (doce/salobra/salina) de cada amostra pela salinidade medida
+    (CONAMA 357, Art. 2º). Sem salinidade, usa a mediana de salinidade do rio.
+    """
+    df["tipo_agua"] = df["salinidade"].apply(R.tipo_agua)
+    df["tipo_agua_origem"] = np.where(df["tipo_agua"].notna(), "salinidade da amostra", None)
+    sem = df["tipo_agua"].isna()
+    if sem.any():
+        mediana_rio = df.groupby("rio")["salinidade"].median()
+        df.loc[sem, "tipo_agua"] = df.loc[sem, "rio"].map(mediana_rio).apply(R.tipo_agua)
+        df.loc[sem & df["tipo_agua"].notna(), "tipo_agua_origem"] = "mediana de salinidade do rio"
+    # Último recurso: sem qualquer salinidade, assume água doce (classe 2, Art. 42)
+    resto = df["tipo_agua"].isna()
+    df.loc[resto, "tipo_agua"] = "doce"
+    df.loc[resto, "tipo_agua_origem"] = "padrão (sem salinidade)"
+    df["classe_conama"] = df["tipo_agua"].map(lambda t: R.LIMITES[t]["classe"])
+    return df
 
 
 def imputar_rios(df):
@@ -285,14 +285,16 @@ def executar_etl(caminho_entrada=CAMINHO_ENTRADA, caminho_saida=CAMINHO_SAIDA,
         print(f"Rios imputados por KNN: {int(df['rio_imputado'].sum())} "
               f"(distância mediana {d.median():.2f} km, máxima {d.max():.2f} km)")
 
-    # Classificação CONAMA
-    probs = df.apply(problemas_amostra, axis=1)
+    # Classificação CONAMA (limites conforme o tipo de água de cada amostra)
+    df = classificar_tipo_agua(df)
+    print("Tipo de água: " + ", ".join(f"{t} {n}" for t, n in df["tipo_agua"].value_counts().items()))
+    probs = df.apply(lambda r: R.problemas_amostra(r, r["tipo_agua"]), axis=1)
     df["indice_problemas"] = probs.apply(len)
     df["lista_problemas"] = probs.apply(", ".join)
     df["resultado_final"] = np.where(df["indice_problemas"] == 0, "Aprovado", "Reprovado")
-    df["status_ph"] = df["ph"].apply(lambda v: status_parametro(v, lambda x: PH_MIN <= x <= PH_MAX))
-    df["status_od"] = df["od"].apply(lambda v: status_parametro(v, lambda x: x >= OD_MIN))
-    df["status_turbidez"] = df["turbidez"].apply(lambda v: status_parametro(v, lambda x: x <= TURB_MAX))
+    for _, col, fn in R.PARAMETROS_INDICE:
+        nome = "status_turbidez" if col == "turbidez" else f"status_{col}"
+        df[nome] = [fn(v, t) for v, t in zip(df[col], df["tipo_agua"])]
 
     df = df.drop(columns=["data_original", "lat_original", "lon_original"])
     df = df.sort_values(["data", "rio", "linha_excel"]).reset_index(drop=True)

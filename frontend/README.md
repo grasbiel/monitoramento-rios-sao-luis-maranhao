@@ -55,6 +55,18 @@ KPIs, tabelas e gráficos recalculam.
 
 ## Regra de conformidade (CONAMA 357/2005)
 
-Uma amostra é **conforme** quando atende simultaneamente a `pH ∈ [6, 9]`,
-`OD ≥ 5,0 mg/L` e `turbidez ≤ 100 NTU`. Valores ausentes (vazios no CSV) são
-tratados como "sem dado" e não reprovam; o valor `0` é uma medição real.
+Os limites dependem do **tipo de água** de cada amostra, classificado pela
+salinidade (Art. 2º): doce ≤ 0,5 ‰, salobra entre 0,5 e 30 ‰, salina ≥ 30 ‰.
+Sem enquadramento aprovado, vale o Art. 42: água doce → classe 2; salobra e
+salina → classe 1.
+
+| Parâmetro | Doce (cl. 2) | Salobra (cl. 1) | Salina (cl. 1) |
+|---|---|---|---|
+| pH | 6,0 – 9,0 | 6,5 – 8,5 | 6,5 – 8,5 |
+| OD | ≥ 5 mg/L | ≥ 5 mg/L | ≥ 6 mg/L |
+| Turbidez | ≤ 100 UNT | sem limite numérico | sem limite numérico |
+
+Uma amostra é **conforme** quando atende a todos os limites aplicáveis. Valores
+ausentes (vazios no CSV) são "sem dado" e não reprovam; o valor `0` é uma
+medição real. A fonte única dos limites é `regras_conama.py` (o JSON leva os
+mesmos valores em `limites`).

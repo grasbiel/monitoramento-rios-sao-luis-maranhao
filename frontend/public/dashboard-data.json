@@ -5,13 +5,13 @@
     "periodo": "2017 – 2024",
     "amostras": 157,
     "rios": 7,
-    "conformidade": 46.5,
-    "reprovadas": 84,
+    "conformidade": 40.1,
+    "reprovadas": 94,
     "criticoNome": "Rio Calhau",
     "criticoConf": 10.0,
     "vilao": "Oxigênio Dissolvido",
-    "vilaoReprovas": 66,
-    "vilaoPct": 42
+    "vilaoReprovas": 71,
+    "vilaoPct": 45
   },
   "rios": [
     {
@@ -24,24 +24,6 @@
       "saude": "good"
     },
     {
-      "nome": "Tibiri",
-      "n": 39,
-      "conf": 64.1,
-      "od": 7.17,
-      "turb": 75.7,
-      "ph": 7.54,
-      "saude": "good"
-    },
-    {
-      "nome": "Anil",
-      "n": 18,
-      "conf": 55.6,
-      "od": 7.58,
-      "turb": 63.4,
-      "ph": 7.61,
-      "saude": "mid"
-    },
-    {
       "nome": "Dos Cachorros",
       "n": 20,
       "conf": 55.0,
@@ -51,13 +33,31 @@
       "saude": "mid"
     },
     {
+      "nome": "Tibiri",
+      "n": 39,
+      "conf": 51.3,
+      "od": 7.17,
+      "turb": 75.7,
+      "ph": 7.54,
+      "saude": "mid"
+    },
+    {
+      "nome": "Anil",
+      "n": 18,
+      "conf": 44.4,
+      "od": 7.58,
+      "turb": 63.4,
+      "ph": 7.61,
+      "saude": "mid"
+    },
+    {
       "nome": "Bacanga",
       "n": 19,
-      "conf": 47.4,
+      "conf": 31.6,
       "od": 6.86,
       "turb": 83.2,
       "ph": 7.41,
-      "saude": "mid"
+      "saude": "bad"
     },
     {
       "nome": "Itapiraco",
@@ -81,79 +81,82 @@
   "parametros": [
     {
       "nome": "pH",
-      "conforme": 130,
-      "naoConforme": 25,
+      "conforme": 123,
+      "naoConforme": 32,
       "semDado": 2,
-      "limite": "6,0 – 9,0",
+      "naoAplica": 0,
+      "limite": "doce 6–9 · salobra/salina 6,5–8,5",
       "unidade": "",
       "vilao": false
     },
     {
       "nome": "Oxigênio Dissolvido",
       "curto": "OD",
-      "conforme": 89,
-      "naoConforme": 66,
+      "conforme": 84,
+      "naoConforme": 71,
       "semDado": 2,
-      "limite": "≥ 5,0 mg/L",
+      "naoAplica": 0,
+      "limite": "doce/salobra ≥ 5 mg/L · salina ≥ 6 mg/L",
       "unidade": "mg/L",
       "vilao": true
     },
     {
       "nome": "Turbidez",
-      "conforme": 128,
-      "naoConforme": 20,
+      "conforme": 41,
+      "naoConforme": 3,
       "semDado": 9,
-      "limite": "≤ 100 NTU",
-      "unidade": "NTU",
+      "naoAplica": 104,
+      "limite": "doce ≤ 100 UNT · salobra/salina sem limite",
+      "unidade": "UNT",
       "vilao": false
     }
   ],
   "anos": [
     {
       "ano": "2017",
-      "conf": 50,
+      "conf": 38,
       "n": 16,
       "od": 5.29
     },
     {
       "ano": "2018",
-      "conf": 39,
+      "conf": 29,
       "n": 31,
       "od": 7.04
     },
     {
       "ano": "2019",
-      "conf": 47,
+      "conf": 44,
       "n": 32,
       "od": 7.14
     },
     {
       "ano": "2020",
-      "conf": 38,
+      "conf": 12,
       "n": 8,
       "od": 5.88
     },
     {
       "ano": "2021",
-      "conf": 44,
+      "conf": 38,
       "n": 16,
       "od": 4.91
     },
     {
       "ano": "2022",
-      "conf": 44,
+      "conf": 38,
       "n": 16,
       "od": 4.67
     },
     {
       "ano": "2023",
-      "conf": 67,
+      "conf": 62,
       "n": 24,
       "od": 7.35
     },
     {
       "ano": "2024",
-      "conf": 36,
+      "conf": 43,
       "n": 14,
       "od": 6.07
     }
@@ -171,7 +174,7 @@
       "n": 19,
       "x": 0.12,
       "y": 0.401,
-      "saude": "mid"
+      "saude": "bad"
     },
     {
       "nome": "Calhau",
@@ -206,12 +209,13 @@
       "n": 39,
       "x": 0.447,
       "y": 0.889,
-      "saude": "good"
+      "saude": "mid"
     }
   ],
   "samples": [
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2017,
       "ph": 7.93,
       "od": 6.34,
@@ -221,6 +225,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2017,
       "ph": 5.3,
       "od": 6.5,
@@ -230,6 +235,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2017,
       "ph": 7.61,
       "od": 7.96,
@@ -239,6 +245,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2017,
       "ph": 7.6,
       "od": 7.2,
@@ -248,6 +255,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2017,
       "ph": 7.2,
       "od": 0.0,
@@ -257,6 +265,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2017,
       "ph": null,
       "od": null,
@@ -266,6 +275,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2017,
       "ph": 8.08,
       "od": 8.07,
@@ -275,6 +285,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2017,
       "ph": 7.72,
       "od": 8.14,
@@ -284,6 +295,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salina",
       "ano": 2017,
       "ph": 7.5,
       "od": 3.68,
@@ -293,6 +305,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2017,
       "ph": 5.43,
       "od": 6.52,
@@ -302,6 +315,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salina",
       "ano": 2017,
       "ph": 7.59,
       "od": 5.4,
@@ -311,6 +325,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2017,
       "ph": 7.68,
       "od": 3.58,
@@ -320,6 +335,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2017,
       "ph": 7.04,
       "od": 4.64,
@@ -329,6 +345,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salina",
       "ano": 2017,
       "ph": 7.63,
       "od": 5.65,
@@ -338,6 +355,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2017,
       "ph": 7.11,
       "od": 0.54,
@@ -347,6 +365,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salina",
       "ano": 2017,
       "ph": 7.58,
       "od": 5.06,
@@ -356,6 +375,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 5.27,
       "od": 5.2,
@@ -365,6 +385,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 7.62,
       "od": 5.63,
@@ -374,6 +395,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 6.45,
       "od": 5.82,
@@ -383,6 +405,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 5.79,
       "od": 3.14,
@@ -392,6 +415,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 5.6,
       "od": 6.15,
@@ -401,6 +425,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 5.9,
       "od": 5.99,
@@ -410,6 +435,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 5.34,
       "od": 2.39,
@@ -419,6 +445,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 7.48,
       "od": 3.65,
@@ -428,6 +455,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 7.66,
       "od": 15.08,
@@ -437,6 +465,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 7.76,
       "od": 3.91,
@@ -446,6 +475,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 6.84,
       "od": 5.1,
@@ -455,6 +485,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 5.9,
       "od": 6.26,
@@ -464,6 +495,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 6.87,
       "od": 5.88,
@@ -473,6 +505,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 7.3,
       "od": 5.66,
@@ -482,6 +515,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 6.83,
       "od": 2.67,
@@ -491,6 +525,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 6.01,
       "od": 74.9,
@@ -500,6 +535,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 5.9,
       "od": 5.2,
@@ -509,6 +545,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 8.07,
       "od": 2.5,
@@ -518,6 +555,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 7.08,
       "od": 5.13,
@@ -527,6 +565,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2018,
       "ph": null,
       "od": null,
@@ -536,6 +575,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 6.9,
       "od": 6.2,
@@ -545,6 +585,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2018,
       "ph": 7.8,
       "od": 5.55,
@@ -554,6 +595,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 8.12,
       "od": 0.22,
@@ -563,6 +605,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salina",
       "ano": 2018,
       "ph": 7.6,
       "od": 2.87,
@@ -572,6 +615,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salina",
       "ano": 2018,
       "ph": 8.39,
       "od": 1.99,
@@ -581,6 +625,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salina",
       "ano": 2018,
       "ph": 7.68,
       "od": 4.19,
@@ -590,6 +635,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 6.9,
       "od": 0.35,
@@ -599,6 +645,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salina",
       "ano": 2018,
       "ph": 7.71,
       "od": 4.41,
@@ -608,6 +655,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salina",
       "ano": 2018,
       "ph": 7.73,
       "od": 5.36,
@@ -617,6 +665,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 7.6,
       "od": 3.84,
@@ -626,6 +675,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2018,
       "ph": 5.96,
       "od": 5.97,
@@ -635,6 +685,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.91,
       "od": 5.42,
@@ -644,6 +695,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 7.2,
       "od": 2.87,
@@ -653,6 +705,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.62,
       "od": 3.78,
@@ -662,6 +715,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.82,
       "od": 18.1,
@@ -671,6 +725,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.56,
       "od": 3.44,
@@ -680,6 +735,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.15,
       "od": 6.31,
@@ -689,6 +745,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.26,
       "od": 2.88,
@@ -698,6 +755,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.5,
       "od": 3.52,
@@ -707,6 +765,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.88,
       "od": 1.65,
@@ -716,6 +775,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.83,
       "od": 5.15,
@@ -725,6 +785,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 10.98,
       "od": 0.85,
@@ -734,6 +795,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.73,
       "od": 5.26,
@@ -743,6 +805,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.5,
       "od": 6.18,
@@ -752,6 +815,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.7,
       "od": 6.37,
@@ -761,6 +825,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.54,
       "od": 5.3,
@@ -770,6 +835,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.03,
       "od": 5.2,
@@ -779,6 +845,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.65,
       "od": 5.43,
@@ -788,6 +855,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.94,
       "od": 6.27,
@@ -797,6 +865,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.77,
       "od": 5.3,
@@ -806,6 +875,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.51,
       "od": 4.22,
@@ -815,6 +885,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 4.2,
       "od": 5.23,
@@ -824,6 +895,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 4.33,
       "od": 0.25,
@@ -833,6 +905,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.34,
       "od": 2.2,
@@ -842,6 +915,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 5.74,
       "od": 6.6,
@@ -851,6 +925,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salina",
       "ano": 2019,
       "ph": 7.75,
       "od": 5.35,
@@ -860,6 +935,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 1.99,
       "od": 1.3,
@@ -869,6 +945,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.54,
       "od": 4.74,
@@ -878,6 +955,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 5.94,
       "od": 1.97,
@@ -887,6 +965,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.61,
       "od": 4.98,
@@ -896,6 +975,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 7.59,
       "od": 5.5,
@@ -905,6 +985,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2019,
       "ph": 1.56,
       "od": 2.2,
@@ -914,6 +995,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2019,
       "ph": 6.25,
       "od": 84.7,
@@ -923,6 +1005,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2020,
       "ph": 9.65,
       "od": 9.65,
@@ -932,6 +1015,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2020,
       "ph": 9.18,
       "od": 5.64,
@@ -941,6 +1025,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2020,
       "ph": 8.85,
       "od": 5.62,
@@ -950,6 +1035,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2020,
       "ph": 8.88,
       "od": 5.46,
@@ -959,6 +1045,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2020,
       "ph": 10.12,
       "od": 11.39,
@@ -968,6 +1055,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2020,
       "ph": 7.06,
       "od": 0.82,
@@ -977,6 +1065,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2020,
       "ph": 7.53,
       "od": 2.26,
@@ -986,6 +1075,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2020,
       "ph": 7.52,
       "od": 6.17,
@@ -995,6 +1085,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.79,
       "od": 3.87,
@@ -1004,6 +1095,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.7,
       "od": 3.57,
@@ -1013,6 +1105,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2021,
       "ph": 6.02,
       "od": 3.12,
@@ -1022,6 +1115,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.69,
       "od": 4.45,
@@ -1031,6 +1125,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.43,
       "od": 3.88,
@@ -1040,6 +1135,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 8.83,
       "od": 11.97,
@@ -1049,6 +1145,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "doce",
       "ano": 2021,
       "ph": 6.79,
       "od": 0.5,
@@ -1058,6 +1155,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2021,
       "ph": 6.26,
       "od": 6.14,
@@ -1067,6 +1165,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2021,
       "ph": 5.86,
       "od": 5.8,
@@ -1076,6 +1175,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.72,
       "od": 5.7,
@@ -1085,6 +1185,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 8.49,
       "od": 9.42,
@@ -1094,6 +1195,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 6.82,
       "od": 1.79,
@@ -1103,6 +1205,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.84,
       "od": 5.57,
@@ -1112,6 +1215,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2021,
       "ph": 6.21,
       "od": 2.08,
@@ -1121,6 +1225,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.64,
       "od": 5.5,
@@ -1130,6 +1235,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2021,
       "ph": 7.43,
       "od": 5.19,
@@ -1139,6 +1245,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2022,
       "ph": 6.06,
       "od": 3.54,
@@ -1148,6 +1255,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 6.88,
       "od": 3.04,
@@ -1157,6 +1265,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2022,
       "ph": 7.0,
       "od": 6.45,
@@ -1166,6 +1275,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.31,
       "od": 3.33,
@@ -1175,6 +1285,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.23,
       "od": 4.52,
@@ -1184,6 +1295,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.49,
       "od": 4.78,
@@ -1193,6 +1305,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.96,
       "od": 6.02,
@@ -1202,6 +1315,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.94,
       "od": 4.33,
@@ -1211,6 +1325,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2022,
       "ph": 5.82,
       "od": 2.66,
@@ -1220,6 +1335,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.06,
       "od": 1.75,
@@ -1229,6 +1345,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2022,
       "ph": 6.91,
       "od": 5.94,
@@ -1238,6 +1355,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.87,
       "od": 5.07,
@@ -1247,6 +1365,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 8.71,
       "od": 8.18,
@@ -1256,6 +1375,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.96,
       "od": 5.2,
@@ -1265,6 +1385,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.91,
       "od": 5.25,
@@ -1274,6 +1395,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2022,
       "ph": 7.83,
       "od": 4.68,
@@ -1283,6 +1405,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.25,
       "od": 3.86,
@@ -1292,6 +1415,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 8.57,
       "od": 13.02,
@@ -1301,6 +1425,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.72,
       "od": 7.68,
@@ -1310,6 +1435,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 8.04,
       "od": 7.36,
@@ -1319,6 +1445,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.73,
       "od": 5.24,
@@ -1328,6 +1455,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 6.6,
       "od": 6.14,
@@ -1337,6 +1465,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2023,
       "ph": 6.21,
       "od": 3.82,
@@ -1346,6 +1475,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2023,
       "ph": 6.33,
       "od": 6.26,
@@ -1355,6 +1485,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.33,
       "od": 5.58,
@@ -1364,6 +1495,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.15,
       "od": 51.2,
@@ -1373,6 +1505,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.32,
       "od": 4.16,
@@ -1382,6 +1515,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 6.55,
       "od": 1.86,
@@ -1391,6 +1525,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.18,
       "od": 5.39,
@@ -1400,6 +1535,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2023,
       "ph": 6.08,
       "od": 4.9,
@@ -1409,6 +1545,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2023,
       "ph": 6.18,
       "od": 6.4,
@@ -1418,6 +1555,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.32,
       "od": 5.46,
@@ -1427,6 +1565,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 6.94,
       "od": 4.15,
@@ -1436,6 +1575,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salina",
       "ano": 2023,
       "ph": 8.34,
       "od": 8.02,
@@ -1445,6 +1585,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.72,
       "od": 6.18,
@@ -1454,6 +1595,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salina",
       "ano": 2023,
       "ph": 7.8,
       "od": 6.19,
@@ -1463,6 +1605,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 7.7,
       "od": 5.12,
@@ -1472,6 +1615,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2023,
       "ph": 7.05,
       "od": 6.15,
@@ -1481,6 +1625,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2023,
       "ph": 8.31,
       "od": 1.32,
@@ -1490,6 +1635,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2023,
       "ph": 6.87,
       "od": 0.96,
@@ -1499,6 +1645,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 4.23,
       "od": 18.51,
@@ -1508,6 +1655,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 4.21,
       "od": 5.6,
@@ -1517,6 +1665,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 7.81,
       "od": 4.89,
@@ -1526,6 +1675,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 6.94,
       "od": 2.91,
@@ -1535,6 +1685,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2024,
       "ph": 5.9,
       "od": 3.54,
@@ -1544,6 +1695,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2024,
       "ph": 6.43,
       "od": 6.33,
@@ -1553,6 +1705,7 @@
     },
     {
       "rio": "Dos Cachorros",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 7.59,
       "od": 8.44,
@@ -1562,6 +1715,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 7.74,
       "od": 6.19,
@@ -1571,6 +1725,7 @@
     },
     {
       "rio": "Anil",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 7.7,
       "od": 2.88,
@@ -1580,6 +1735,7 @@
     },
     {
       "rio": "Bacanga",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 8.5,
       "od": 7.93,
@@ -1589,6 +1745,7 @@
     },
     {
       "rio": "Tibiri",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 7.73,
       "od": 5.82,
@@ -1598,6 +1755,7 @@
     },
     {
       "rio": "Calhau",
+      "tipo": "salobra",
       "ano": 2024,
       "ph": 7.37,
       "od": 1.69,
@@ -1607,6 +1765,7 @@
     },
     {
       "rio": "Itapiraco",
+      "tipo": "doce",
       "ano": 2024,
       "ph": 6.78,
       "od": 3.54,
@@ -1616,6 +1775,7 @@
     },
     {
       "rio": "Jaguarema",
+      "tipo": "doce",
       "ano": 2024,
       "ph": 7.2,
       "od": 6.66,
@@ -1631,9 +1791,29 @@
     "latMax": -2.477846
   },
   "limites": {
-    "phMin": 6.0,
-    "phMax": 9.0,
-    "odMin": 5.0,
-    "turbMax": 100.0
+    "doce": {
+      "classe": 2,
+      "artigo": "Art. 15",
+      "phMin": 6.0,
+      "phMax": 9.0,
+      "odMin": 5.0,
+      "turbMax": 100.0
+    },
+    "salobra": {
+      "classe": 1,
+      "artigo": "Art. 21",
+      "phMin": 6.5,
+      "phMax": 8.5,
+      "odMin": 5.0,
+      "turbMax": null
+    },
+    "salina": {
+      "classe": 1,
+      "artigo": "Art. 18",
+      "phMin": 6.5,
+      "phMax": 8.5,
+      "odMin": 6.0,
+      "turbMax": null
+    }
   }
 }
